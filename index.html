@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Gridway 3D — City Traffic Engineering</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f172a'/%3E%3Cpath d='M5 16h22M16 5v22' stroke='%2338bdf8' stroke-width='4.5' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23f59e0b'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="Solve living 3D city traffic scenarios with avenues, highways, steel-arch bridges, roundabouts, multi-level interchanges, traffic heatmaps, and Day/Golden/Night lighting."
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <main id="app" class="app-shell">
+      <div id="canvas-container" class="canvas-stage" aria-label="3D living city traffic simulator"></div>
+
+      <div id="toast-bar" class="toast-bar" role="status" aria-live="polite" hidden></div>
+
+      <!-- Top Floating Urban HUD -->
+      <header id="hud-top" class="hud-top" aria-label="Scenario status and controls">
+        <div class="hud-cluster hud-brand-card">
+          <button
+            id="btn-levels"
+            type="button"
+            class="level-trigger"
+            aria-label="Open scenarios"
+            title="Scenarios (L)"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 6h16M4 12h10M4 18h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+            <span class="brand-lockup">
+              <span id="hud-level-badge" class="level-num">SCENARIO 1</span>
+              <span id="hud-level-name" class="level-name">Downtown Gridlock</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="hud-cluster hud-metrics" aria-label="City traffic metrics">
+          <div class="metric-item metric-flow">
+            <span class="metric-label">TRAFFIC FLOW</span>
+            <div class="metric-value-row">
+              <strong id="hud-flow" class="mono-val flow-warn">68%</strong>
+              <span class="metric-sep">/</span>
+              <span id="hud-target-flow" class="mono-sub">76%</span>
+            </div>
+            <div class="progress-track" aria-hidden="true">
+              <div id="hud-hold-fill" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="metric-divider" aria-hidden="true"></div>
+
+          <div class="metric-item">
+            <span class="metric-label">CITY FUNDS</span>
+            <strong id="hud-budget" class="mono-val budget-val">$1400</strong>
+          </div>
+
+          <div class="metric-divider" aria-hidden="true"></div>
+
+          <div class="metric-item">
+            <span class="metric-label">ACTIVE FLEET</span>
+            <strong id="hud-cars" class="mono-val">20</strong>
+          </div>
+
+          <div class="metric-divider" aria-hidden="true"></div>
+
+          <div class="metric-item">
+            <span class="metric-label">TRIPS</span>
+            <strong id="hud-trips" class="mono-val">0</strong>
+          </div>
+        </div>
+
+        <div class="hud-cluster hud-actions" aria-label="Simulation and view controls">
+          <button id="btn-heatmap" type="button" class="hud-text-btn" aria-label="Toggle traffic heatmap" aria-pressed="false" title="Traffic Heatmap (H)">
+            <svg viewBox="0 0 24 24" aria-hidden="true" class="btn-svg-sm">
+              <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" />
+              <circle cx="12" cy="12" r="4" fill="#ef4444" />
+            </svg>
+            <span>Flow</span>
+          </button>
+
+          <button id="btn-time" type="button" class="hud-text-btn" aria-label="Cycle time of day" title="Time of Day (T)">
+            Golden
+          </button>
+
+          <span class="hud-sep-sm" aria-hidden="true"></span>
+
+          <button id="btn-pause" type="button" class="hud-icon-btn" aria-label="Pause simulation" aria-pressed="false">
+            <svg id="icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="6" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" />
+              <rect x="13.8" y="5" width="4.2" height="14" rx="1.2" fill="currentColor" />
+            </svg>
+            <svg id="icon-play" viewBox="0 0 24 24" aria-hidden="true" hidden>
+              <path d="M7 5.2v13.6a.9.9 0 0 0 1.38.76l10.6-6.8a.9.9 0 0 0 0-1.52L8.38 4.44A.9.9 0 0 0 7 5.2Z" fill="currentColor" />
+            </svg>
+          </button>
+
+          <button id="btn-speed" type="button" class="hud-text-btn" aria-label="Toggle simulation speed" aria-pressed="false">
+            1×
+          </button>
+
+          <button id="btn-undo" type="button" class="hud-icon-btn" aria-label="Undo last action" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 14 4 9l5-5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M20 20v-6a5 5 0 0 0-5-5H4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <button id="btn-camera" type="button" class="hud-icon-btn" aria-label="Reset camera view">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 9V5a2 2 0 0 1 2-2h4M21 9V5a2 2 0 0 0-2-2h-4M3 15v4a2 2 0 0 0 2 2h4M21 15v4a2 2 0 0 1-2 2h-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+              <circle cx="12" cy="12" r="3" fill="currentColor" />
+            </svg>
+          </button>
+
+          <button id="btn-audio" type="button" class="hud-icon-btn" aria-label="Mute sound effects" aria-pressed="false">
+            <svg id="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              <path d="M15.5 8.5a5 5 0 0 1 0 7M18.6 5.6a9 9 0 0 1 0 12.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <svg id="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true" hidden>
+              <path d="M11 5 6 9H3v6h3l5 4V5Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+              <path d="m16 9 5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <button id="btn-restart" type="button" class="hud-icon-btn" aria-label="Restart scenario">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M21 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+
+          <button id="btn-help" type="button" class="hud-icon-btn" aria-label="Open controls guide">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 2.1-2.4 3.4M12 17h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <aside id="hud-tip" class="hud-tip" aria-label="Scenario objective">
+        <span class="tip-dot" aria-hidden="true"></span>
+        <span id="hud-tip-text">Upgrade corridors, add a Roundabout, or build bypass roads to restore smooth city flow!</span>
+      </aside>
+
+      <div id="hud-alert" class="hud-alert" role="alert" hidden>
+        <span class="alert-pulse" aria-hidden="true"></span>
+        <span id="hud-alert-text">Severe congestion! Toggle Flow Heatmap (H).</span>
+      </div>
+
+      <!-- Bottom Build Tool Dock -->
+      <nav id="tool-dock" class="tool-dock" aria-label="City road construction tools">
+        <div class="dock-inner">
+          <button type="button" class="tool-btn is-active" data-tool="road" aria-pressed="true">
+            <span class="tool-key" aria-hidden="true">1</span>
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28">
+                <rect x="3" y="9" width="22" height="10" rx="2" fill="currentColor" opacity="0.9" />
+                <path d="M6 14h3.5M12.25 14h3.5M18.5 14H22" stroke="#0f172a" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="tool-meta">
+              <span class="tool-name">Street</span>
+              <span class="tool-cost">$15</span>
+            </span>
+          </button>
+
+          <button type="button" class="tool-btn" data-tool="avenue" aria-pressed="false">
+            <span class="tool-key" aria-hidden="true">2</span>
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28">
+                <rect x="2" y="7" width="24" height="14" rx="2" fill="currentColor" opacity="0.92" />
+                <rect x="3" y="13" width="22" height="2" fill="#22c55e" />
+                <path d="M5 10h3M12.5 10h3M20 10h3M5 18h3M12.5 18h3M20 18h3" stroke="#0f172a" stroke-width="1.1" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="tool-meta">
+              <span class="tool-name">Avenue</span>
+              <span class="tool-cost">$30</span>
+            </span>
+          </button>
+
+          <button type="button" class="tool-btn" data-tool="highway" aria-pressed="false">
+            <span class="tool-key" aria-hidden="true">3</span>
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28">
+                <rect x="2" y="6" width="24" height="16" rx="2" fill="currentColor" />
+                <path d="M3 13h22M3 15h22" stroke="#f59e0b" stroke-width="1.5" />
+                <path d="M5 9.6h3.5M12.25 9.6h3.5M19.5 9.6H23M5 18.4h3.5M12.25 18.4h3.5M19.5 18.4H23" stroke="#0f172a" stroke-width="1.2" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="tool-meta">
+              <span class="tool-name">Highway</span>
+              <span class="tool-cost">$45</span>
+            </span>
+          </button>
+
+          <button type="button" class="tool-btn" data-tool="bridge" aria-pressed="false">
+            <span class="tool-key" aria-hidden="true">4</span>
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28">
+                <path d="M2.5 17.5h23" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" />
+                <path d="M5 17.5Q14 7 23 17.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M9.5 14v3.5M14 11.8v5.7M18.5 14v3.5" stroke="currentColor" stroke-width="1.5" />
+                <path d="M7 17.5v5M21 17.5v5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="tool-meta">
+              <span class="tool-name">Bridge</span>
+              <span class="tool-cost">$65</span>
+            </span>
+          </button>
+
+          <button type="button" class="tool-btn" data-tool="roundabout" aria-pressed="false">
+            <span class="tool-key" aria-hidden="true">5</span>
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28">
+                <circle cx="14" cy="14" r="7.5" fill="none" stroke="currentColor" stroke-width="4" />
+                <circle cx="14" cy="14" r="3" fill="#22c55e" />
+                <path d="M14 2v5M14 21v5M2 14h5M21 14h5" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="tool-meta">
+              <span class="tool-name">Roundabout</span>
+              <span class="tool-cost">$160</span>
+            </span>
+          </button>
+
+          <button type="button" class="tool-btn" data-tool="interchange" aria-pressed="false">
+            <span class="tool-key" aria-hidden="true">6</span>
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28">
+                <path d="M2 14h24" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" opacity="0.5" />
+                <path d="M14 2v24" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" />
+                <path d="M5 10q5 0 5-5M23 10q-5 0-5-5M5 18q5 0 5 5M23 18q-5 0-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="tool-meta">
+              <span class="tool-name">Interchange</span>
+              <span class="tool-cost">$320</span>
+            </span>
+          </button>
+
+          <button type="button" class="tool-btn" data-tool="signal" aria-pressed="false">
+            <span class="tool-key" aria-hidden="true">7</span>
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28">
+                <rect x="9.5" y="3" width="9" height="19" rx="3" fill="currentColor" />
+                <circle cx="14" cy="7.8" r="2.1" fill="#ef4444" />
+                <circle cx="14" cy="12.5" r="2.1" fill="#f59e0b" />
+                <circle cx="14" cy="17.2" r="2.1" fill="#22c55e" />
+                <path d="M14 22v4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="tool-meta">
+              <span class="tool-name">Signal</span>
+              <span class="tool-cost">$40</span>
+            </span>
+          </button>
+
+          <span class="dock-sep" aria-hidden="true"></span>
+
+          <button type="button" class="tool-btn tool-delete" data-tool="delete" aria-pressed="false">
+            <span class="tool-key" aria-hidden="true">X</span>
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28">
+                <path d="M6 8h16M11 8V5.5A1.5 1.5 0 0 1 12.5 4h3A1.5 1.5 0 0 1 17 5.5V8M8.5 8l1.2 14.2a2 2 0 0 0 2 1.8h4.6a2 2 0 0 0 2-1.8L19.5 8" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M12.2 12.5v6M15.8 12.5v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="tool-meta">
+              <span class="tool-name">Bulldoze</span>
+              <span class="tool-cost refund-tag">85% Back</span>
+            </span>
+          </button>
+
+          <button type="button" class="tool-btn tool-view" data-tool="view" aria-pressed="false">
+            <span class="tool-key" aria-hidden="true">V</span>
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28">
+                <path d="M14 3.5 10.5 7M14 3.5 17.5 7M14 24.5 10.5 21M14 24.5 17.5 21M3.5 14 7 10.5M3.5 14 7 17.5M24.5 14 21 10.5M24.5 14 21 17.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                <circle cx="14" cy="14" r="3" fill="currentColor" />
+              </svg>
+            </span>
+            <span class="tool-meta">
+              <span class="tool-name">Orbit</span>
+              <span class="tool-cost">Camera</span>
+            </span>
+          </button>
+
+          <button id="btn-rotate" type="button" class="tool-btn" aria-label="Rotate interchange" hidden>
+            <span class="tool-key" aria-hidden="true">R</span>
+            <span class="tool-icon" aria-hidden="true">
+              <svg viewBox="0 0 28 28">
+                <path d="M21.5 11.5A8 8 0 1 0 20 19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+                <path d="M22 6v6h-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="tool-meta">
+              <span class="tool-name">Rotate</span>
+              <span id="rotate-label" class="tool-cost">N-S Top</span>
+            </span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="camera-hint" aria-hidden="true">
+        <span><kbd>L-Drag</kbd> Build / Upgrade</span>
+        <span><kbd>R-Drag</kbd> Orbit 3D</span>
+        <span><kbd>H</kbd> Traffic Heatmap</span>
+        <span><kbd>T</kbd> Day / Golden / Night</span>
+      </div>
+
+      <!-- Opening Title Dialog -->
+      <dialog id="dialog-title" class="game-dialog dialog-title" closedby="none" aria-labelledby="title-heading">
+        <div class="dialog-sheet title-sheet">
+          <div class="title-eyebrow">3D URBAN TRAFFIC SIMULATOR</div>
+          <h1 id="title-heading" class="hero-title">GRIDWAY 3D</h1>
+          <p class="hero-subtitle">
+            Step into 6 bustling, living 3D cities trapped in real rush-hour gridlock. Upgrade avenues, span river bridges, drop roundabouts, and engineer highway interchanges to restore smooth traffic flow.
+          </p>
+          <div class="title-actions">
+            <button id="btn-play-start" type="button" class="primary-btn" autofocus>
+              Play Scenario 1
+            </button>
+            <button id="btn-open-levels-from-title" type="button" class="secondary-btn">
+              Browse 6 Scenarios
+            </button>
+          </div>
+          <div class="feature-strip">
+            <span>Skyscrapers &amp; Landmarks</span>
+            <span>Traffic Flow Heatmap</span>
+            <span>Day / Golden / Night</span>
+            <span>Buses, Trucks &amp; Sirens</span>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Scenarios Dialog -->
+      <dialog id="dialog-levels" class="game-dialog" closedby="any" aria-labelledby="levels-heading">
+        <div class="dialog-sheet wide-sheet">
+          <div class="dialog-header">
+            <div>
+              <p class="dialog-kicker">CITY SCENARIOS</p>
+              <h1 id="levels-heading" class="dialog-title-text">Select a Traffic Crisis</h1>
+            </div>
+            <form method="dialog">
+              <button type="submit" class="close-btn" aria-label="Close scenario selector">✕</button>
+            </form>
+          </div>
+          <div id="levels-grid" class="levels-grid" role="list"></div>
+        </div>
+      </dialog>
+
+      <!-- Scenario Cleared -->
+      <dialog id="dialog-win" class="game-dialog" closedby="none" aria-labelledby="win-heading">
+        <div class="dialog-sheet result-sheet">
+          <p class="dialog-kicker kicker-win">GRIDLOCK CLEARED</p>
+          <h1 id="win-heading" class="dialog-title-text">City Flowing!</h1>
+          <p id="win-subtitle" class="result-subtitle"></p>
+          <div id="win-stars" class="stars-row" aria-label="Star rating"></div>
+          <div class="result-stats">
+            <div class="stat-pill">
+              <span class="metric-label">FLOW</span>
+              <strong id="win-flow" class="mono-val">82%</strong>
+            </div>
+            <div class="stat-pill">
+              <span class="metric-label">TRIPS</span>
+              <strong id="win-trips" class="mono-val">0</strong>
+            </div>
+            <div class="stat-pill">
+              <span class="metric-label">FUNDS LEFT</span>
+              <strong id="win-budget" class="mono-val">$0</strong>
+            </div>
+          </div>
+          <div class="title-actions">
+            <button id="btn-next-level" type="button" class="primary-btn" autofocus>Next Scenario</button>
+            <button id="btn-replay-win" type="button" class="secondary-btn">Replay</button>
+            <button id="btn-levels-win" type="button" class="secondary-btn">All Scenarios</button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Scenario Failed -->
+      <dialog id="dialog-lose" class="game-dialog" closedby="none" aria-labelledby="lose-heading">
+        <div class="dialog-sheet result-sheet">
+          <p class="dialog-kicker kicker-lose">CITY PARALYZED</p>
+          <h1 id="lose-heading" class="dialog-title-text">Traffic Collapsed</h1>
+          <p class="result-subtitle">
+            Average traffic speed dropped into total gridlock. Use the Heatmap (<kbd>H</kbd>) to spot crimson bottlenecks and rebuild with roundabouts, bridges, or interchanges.
+          </p>
+          <div class="title-actions">
+            <button id="btn-retry-lose" type="button" class="primary-btn" autofocus>Restart Scenario</button>
+            <button id="btn-keep-editing" type="button" class="secondary-btn">Keep Fixing (Sandbox)</button>
+          </div>
+        </div>
+      </dialog>
+
+      <!-- Help Modal -->
+      <dialog id="dialog-help" class="game-dialog" closedby="any" aria-labelledby="help-heading">
+        <div class="dialog-sheet help-sheet">
+          <div class="dialog-header">
+            <div>
+              <p class="dialog-kicker">URBAN PLANNER GUIDE</p>
+              <h1 id="help-heading" class="dialog-title-text">Controls &amp; Tips</h1>
+            </div>
+            <form method="dialog">
+              <button type="submit" class="close-btn" aria-label="Close help">✕</button>
+            </form>
+          </div>
+          <div class="help-columns">
+            <section>
+              <h2>Infrastructure Tools</h2>
+              <ul class="help-list">
+                <li><strong>Street (<kbd>1</kbd>)</strong> — Local two-lane urban road with sidewalks &amp; crosswalks.</li>
+                <li><strong>Avenue (<kbd>2</kbd>)</strong> — Faster 4-lane boulevard with planted median &amp; streetlamps.</li>
+                <li><strong>Highway (<kbd>3</kbd>)</strong> — High-speed expressway with concrete median barriers.</li>
+                <li><strong>Bridge (<kbd>4</kbd>)</strong> — Elevated viaduct spanning rivers, roads, and highways with steel arches &amp; ramps.</li>
+                <li><strong>Roundabout (<kbd>5</kbd>)</strong> — 3×3 circular plaza keeping intersecting traffic flowing continuously.</li>
+                <li><strong>Interchange (<kbd>6</kbd>)</strong> — 3×3 grade-separated highway flyover with 4 slip-ramps (<kbd>R</kbd> to rotate).</li>
+                <li><strong>Signal (<kbd>7</kbd>)</strong> — Coordinate heavy intersections with live traffic lights.</li>
+                <li><strong>Bulldoze (<kbd>X</kbd>)</strong> — Clear any road or junction for an 85% refund.</li>
+              </ul>
+            </section>
+            <section>
+              <h2>Views &amp; Controls</h2>
+              <ul class="help-list">
+                <li><strong>Flow Heatmap (<kbd>H</kbd>)</strong> — Color roads Emerald (free flow), Amber (busy), or Crimson (jammed).</li>
+                <li><strong>Time of Day (<kbd>T</kbd>)</strong> — Cycle <em>Day</em>, <em>Golden Hour</em>, and glowing <em>Night</em> city lights!</li>
+                <li><strong>Left-drag</strong> — Build/upgrade roads or bulldoze.</li>
+                <li><strong>Right-drag</strong> — Orbit 3D camera (or select <strong>Orbit <kbd>V</kbd></strong> for left-drag orbit).</li>
+                <li><strong>Shift + Drag / WASD</strong> — Pan across the skyline.</li>
+                <li><strong>Scroll</strong> — Zoom down to street level or up over the whole city.</li>
+                <li><strong><kbd>Space</kbd></strong> Pause · <strong><kbd>F</kbd></strong> 1× / 2× · <strong><kbd>Z</kbd></strong> Undo · <strong><kbd>C</kbd></strong> Reset camera</li>
+              </ul>
+            </section>
+          </div>
+          <div class="help-footer">
+            <form method="dialog">
+              <button type="submit" class="primary-btn" autofocus>Back to City</button>
+            </form>
+          </div>
+        </div>
+      </dialog>
+    </main>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
